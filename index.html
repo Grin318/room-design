@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>КвартираДизайн — Примерка материалов и расчёт по плану</title>
+  <style>
+    :root {
+      --bg-main: #121316;
+      --bg-panel: #1b1d22;
+      --bg-card: #24272e;
+      --bg-hover: #2e323b;
+      --border: #323640;
+      --text-main: #f1f3f5;
+      --text-muted: #9aa0aa;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    /* Верхняя панель */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+    }
+
+    .tabs {
+      display: flex;
+      background: var(--bg-main);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Основная сетка */
+    .workspace {
+      display: none;
+      grid-template-columns: 1fr 350px;
+      gap: 16px;
+      padding: 16px;
+      min-height: calc(100vh - 60px);
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    .workspace.active {
+      display: grid;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 12px;
+        gap: 12px;
+      }
+      .topbar {
+        padding: 10px 12px;
+      }
+      .tabs {
+        width: 100%;
+      }
+      .tab-btn {
+        flex: 1;
+        text-align: center;
+        padding: 8px 10px;
+      }
+    }
+
+    /* Левая область с холстом */
+    .canvas-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hint-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .hint-bar strong {
+      color: var(--text-main);
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      background: #0d0e11;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 420px;
+      box-shadow: var(--shadow);
+      touch-action: none;
+    }
+
+    @media (max-width: 600px) {
+      .canvas-wrapper {
+        min-height: 300px;
+      }
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      text-align: center;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .empty-state.hidden {
+      display: none;
+    }
+
+    .empty-state svg {
+      opacity: 0.45;
+    }
+
+    /* Правая панель управления */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .panel-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Кнопки и инпуты */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: #454a57;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-success {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
+
+    .btn-success:hover {
+      background: rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #f87171;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.24);
+    }
+
+    .btn-active {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: var(--accent);
+      color: #60a5fa;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .file-input-hidden {
+      display: none;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row > * {
+      flex: 1;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .field-header span:last-child {
+      color: var(--text-main);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    input[type="color"] {
+      width: 38px;
+      height: 32px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-main);
+      cursor: pointer;
+      padding: 2px;
+      flex: none;
+    }
+
+    /* Список зон */
+    .zone-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 185px;
+      overflow-y: auto;
+    }
+
+    .zone-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .zone-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .zone-item.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.12);
+    }
+
+    .zone-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      flex: none;
+    }
+
+    .zone-name {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .zone-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Палитра цветов */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .swatch-btn {
+      height: 28px;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.08);
+    }
+
+    .swatch-btn.active {
+      border-color: #fff;
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    /* Сетка встроенных текстур */
+    .texture-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .texture-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+    }
+
+    .texture-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .texture-btn.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.15);
+    }
+
+    .texture-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      flex: none;
+      background-size: cover;
+    }
+
+    /* Карточки расчёта */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+    }
+
+    .stat-box.highlight {
+      grid-column: 1 / -1;
+      border-color: rgba(59, 130, 246, 0.5);
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .stat-box.highlight .stat-value {
+      font-size: 22px;
+      color: #60a5fa;
+    }
+
+    /* Список проёмов */
+    .opening-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .opening-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: var(--bg-card);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+    }
+
+    .opening-del {
+      background: transparent;
+      border: none;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      padding: 2px 4px;
+    }
+
+    /* Модальное окно / Сообщения */
+    .toast-container {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #232730;
+      color: #fff;
+      border: 1px solid #3c4252;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      animation: fadeUp 0.2s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .calibration-box {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .calibration-box.active {
+      display: flex;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Верхняя панель -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+      </div>
+      <span>КвартираДизайн</span>
+    </div>
+
+    <nav class="tabs" aria-label="Разделы приложения">
+      <button class="tab-btn active" data-tab="visualizer">Примерка на фото</button>
+      <button class="tab-btn" data-tab="plan">План и размеры</button>
+    </nav>
+  </header>
+
+  <!-- ================= ВКЛАДКА 1: ПРИМЕРКА НА ФОТО ================= -->
+  <main id="tab-visualizer" class="workspace active">
+    <section class="canvas-column">
+      <div class="hint-bar">
+        <div id="vis-hint"><strong>Шаг 1:</strong> Загрузите фото комнаты или добавьте точки контура на холсте.</div>
+        <div class="canvas-toolbar">
+          <label class="btn btn-primary btn-sm" for="vis-photo-input">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Загрузить фото
+          </label>
+          <input id="vis-photo-input" class="file-input-hidden" type="file" accept="image/*" />
+          <button id="vis-toggle-guides" class="btn btn-sm btn-active" title="Скрыть или показать точки и линии">Контуры: Вкл</button>
+          <button id="vis-compare-btn" class="btn btn-sm" title="Удерживайте или нажмите для сравнения с оригиналом">До / После</button>
+          <button id="vis-save-btn" class="btn btn-success btn-sm">Сохранить PNG</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrapper" id="vis-canvas-wrapper">
+        <canvas id="vis-canvas"></canvas>
+        <div class="empty-state" id="vis-empty-state">
+          <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <div>
+            <strong>Загрузите фотографию комнаты</strong><br />
+            Затем кликайте по углам стены или пола, чтобы выделить зону и примерить цвет или текстуру.
+          </div>
+        </div>
+      </div>
+
+      <div class="hint-bar">
+        <div class="row" style="width: 100%; flex-wrap: wrap;">
+          <button id="vis-mode-draw" class="btn btn-sm btn-active">Выделить контур</button>
+          <button id="vis-mode-calib" class="btn btn-sm">Калибровка масштаба зоны</button>
+          <button id="vis-undo-pt" class="btn btn-sm">Убрать точку</button>
+          <button id="vis-clear-pts" class="btn btn-sm btn-danger">Сбросить контур</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <!-- Зоны / Слои -->
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>Зоны (слои)</span>
+          <span id="zone-count" style="color: var(--text-main);">1</span>
+        </div>
+
+        <div class="zone-list" id="zone-list"></div>
+
+        <div class="row">
+          <button id="add-zone-btn" class="btn btn-sm btn-primary">+ Добавить зону</button>
+          <button id="del-zone-btn" class="btn btn-sm btn-danger">Удалить</button>
+        </div>
+
+        <div class="field" id="zone-calib-panel" style="display: none;">
+          <div class="field-header">
+            <span>Реальная ширина зоны (м)</span>
+            <span id="zone-calib-info">не задана</span>
+          </div>
+          <div class="row">
+            <input type="number" id="zone-real-width" min="0.2" max="50" step="0.1" placeholder="Например: 3.5" />
+            <button id="zone-apply-calib" class="btn btn-sm btn-primary" style="flex:none;">Применить</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Покрытие -->
+      <div class="panel-card">
+        <div class="panel-title">Покрытие активной зоны</div>
+
+        <div class="row">
+          <button id="mat-type-color" class="btn btn-sm btn-active">Цвет</button>
+          <button id="mat-type-texture" class="btn btn-sm">Текстура (фото)</button>
+        </div>
+
+        <!-- Выбор цвета -->
+        <div id="color-controls" class="field">
+          <div class="field-header">
+            <span>Интерьерная палитра</span>
+            <span id="color-hex-label">#e8e4dc</span>
+          </div>
+          <div class="palette-grid" id="palette-grid"></div>
+          <div class="row" style="margin-top: 6px;">
+            <input type="color" id="custom-color-input" value="#e8e4dc" />
+            <span style="font-size: 12px; color: var(--text-muted);">Свой произвольный оттенок</span>
+          </div>
+        </div>
+
+        <!-- Выбор текстуры -->
+        <div id="texture-controls" class="field" style="display: none;">
+          <div class="field-header">
+            <span>Встроенные материалы</span>
+          </div>
+          <div class="texture-grid" id="builtin-textures"></div>
+          <div class="divider"></div>
+          <label class="btn btn-sm btn-full" for="custom-texture-input">
+            Загрузить фото материала (обои, плитка...)
+          </label>
+          <input id="custom-texture-input" class="file-input-hidden" type="file" accept="image/*" />
+        </div>
+      </div>
+
+      <!-- Настройки материала -->
+      <div class="panel-card">
+        <div class="panel-title">Настройки наложения</div>
+
+        <div class="field">
+          <div class="field-header">
+            <span>Масштаб текстуры</span>
+            <span id="val-scale">100%</span>
+          </div>
+          <input type="range" id="range-scale" min="15" max="300" value="100" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <span>Поворот текстуры</span>
+            <span id="val-rotate">0°</span>
+          </div>
+          <input type="range" id="range-rotate" min="0" max="180" value="0" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <span>Прозрачность / Интенсивность</span>
+            <span id="val-opacity">82%</span>
+          </div>
+          <input type="range" id="range-opacity" min="0" max="100" value="82" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <span>Режим наложения</span>
+          </div>
+          <select id="select-blend">
+            <option value="multiply" selected>Умножение (сохранить тени)</option>
+            <option value="overlay">Перекрытие (контрастно)</option>
+            <option value="source-over">Обычный (плотная заливка)</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ================= ВКЛАДКА 2: ПЛАН И РАЗМЕРЫ ================= -->
+  <main id="tab-plan" class="workspace">
+    <section class="canvas-column">
+      <div class="hint-bar">
+        <div id="plan-hint"><strong>Шаг 1:</strong> Загрузите скан/фото кадастрового плана квартиры.</div>
+        <div class="canvas-toolbar">
+          <label class="btn btn-primary btn-sm" for="plan-photo-input">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Загрузить план
+          </label>
+          <input id="plan-photo-input" class="file-input-hidden" type="file" accept="image/*" />
+          <button id="plan-mode-calib" class="btn btn-sm">Калибровка масштаба</button>
+          <button id="plan-mode-wall" class="btn btn-sm btn-active">Добавить стену</button>
+          <button id="plan-clear-btn" class="btn btn-danger btn-sm">Очистить разметку</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrapper" id="plan-canvas-wrapper">
+        <canvas id="plan-canvas"></canvas>
+        <div class="empty-state" id="plan-empty-state">
+          <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+            <line x1="8" y1="2" x2="8" y2="18"></line>
+            <line x1="16" y1="6" x2="16" y2="22"></line>
+          </svg>
+          <div>
+            <strong>Загрузите кадастровый или технический план</strong><br />
+            Откалибруйте масштаб по известной стене, затем обведите стены для автоматического расчёта площадей.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <!-- Калибровка -->
+      <div class="calibration-box" id="plan-calib-box">
+        <div style="font-size: 12px; color: #fcd34d; font-weight: 600;">
+          Отрезок отмечен! Введите его реальную длину (в метрах):
+        </div>
+        <div class="row">
+          <input type="number" id="plan-calib-length" min="0.1" max="100" step="0.05" placeholder="Например: 3.5" />
+          <button id="plan-calib-apply" class="btn btn-sm btn-primary" style="flex:none;">OK</button>
+        </div>
+      </div>
+
+      <!-- Параметры помещения -->
+      <div class="panel-card">
+        <div class="panel-title">Параметры и масштаб</div>
+        <div class="field">
+          <div class="field-header">
+            <span>Высота потолка (м)</span>
+            <span id="plan-scale-status">Масштаб не задан</span>
+          </div>
+          <input type="number" id="plan-ceiling-height" value="2.50" min="1.5" max="6" step="0.05" />
+        </div>
+      </div>
+
+      <!-- Расчёты -->
+      <div class="panel-card">
+        <div class="panel-title">Автоматический расчёт</div>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="stat-label">Периметр стен</div>
+            <div class="stat-value"><span id="stat-perimeter">0.00</span> м</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Общая площадь стен</div>
+            <div class="stat-value"><span id="stat-gross">0.00</span> м²</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Площадь проёмов</div>
+            <div class="stat-value"><span id="stat-openings">0.00</span> м²</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Количество стен</div>
+            <div class="stat-value"><span id="stat-walls-count">0</span></div>
+          </div>
+          <div class="stat-box highlight">
+            <div class="stat-label">Чистая площадь стен (под обои / краску)</div>
+            <div class="stat-value"><span id="stat-net">0.00</span> м²</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Проёмы (Окна / Двери) -->
+      <div class="panel-card">
+        <div class="panel-title">Проёмы (окна и двери)</div>
+        <div class="row">
+          <select id="opening-type">
+            <option value="Окно">Окно</option>
+            <option value="Дверь">Дверь</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="field">
+            <div class="field-header"><span>Ширина (м)</span></div>
+            <input type="number" id="opening-w" value="1.40" min="0.2" max="10" step="0.05" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Высота (м)</span></div>
+            <input type="number" id="opening-h" value="1.40" min="0.2" max="5" step="0.05" />
+          </div>
+        </div>
+        <button id="add-opening-btn" class="btn btn-sm btn-primary btn-full">+ Добавить проём</button>
+        <div class="opening-list" id="opening-list"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- Утилиты ----------
+      function showToast(msg) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s';
+          setTimeout(() => el.remove(), 260);
+        }, 2800);
+      }
+
+      function getCanvasPoint(canvas, evt) {
+        const rect = canvas.getBoundingClientRect();
+        let clientX, clientY;
+        if (evt.touches && evt.touches.length > 0) {
+          clientX = evt.touches[0].clientX;
+          clientY = evt.touches[0].clientY;
+        } else if (evt.changedTouches && evt.changedTouches.length > 0) {
+          clientX = evt.changedTouches[0].clientX;
+          clientY = evt.changedTouches[0].clientY;
+        } else {
+          clientX = evt.clientX;
+          clientY = evt.clientY;
+        }
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY
+        };
+      }
+
+      function dist(p1, p2) {
+        return Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      }
+
+      // ---------- Переключение вкладок ----------
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const workspaces = {
+        visualizer: document.getElementById('tab-visualizer'),
+        plan: document.getElementById('tab-plan')
+      };
+
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          tabBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const target = btn.dataset.tab;
+          Object.keys(workspaces).forEach(k => {
+            workspaces[k].classList.toggle('active', k === target);
+          });
+          if (target === 'visualizer') renderVis();
+          if (target === 'plan') renderPlan();
+        });
+      });
+
+      // ---------- Процедурная генерация встроенных текстур ----------
+      function generateTexture(type) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+
+        if (type === 'laminate') {
+          ctx.fillStyle = '#c9a67a';
+          ctx.fillRect(0, 0, 256, 256);
+          const plankH = 32;
+          for (let y = 0; y < 256; y += plankH) {
+            const shade = ((y / plankH) % 2 === 0) ? 8 : -8;
+            ctx.fillStyle = `rgb(${201 + shade}, ${166 + shade}, ${122 + shade})`;
+            ctx.fillRect(0, y, 256, plankH);
+            // Тонкие волокна дерева
+            ctx.strokeStyle = 'rgba(110, 75, 40, 0.14)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 6; i++) {
+              ctx.beginPath();
+              const ly = y + Math.random() * plankH;
+              ctx.moveTo(0, ly);
+              ctx.bezierCurveTo(85, ly + (Math.random() - 0.5) * 4, 170, ly + (Math.random() - 0.5) * 4, 256, ly);
+              ctx.stroke();
+            }
+            // Стыки
+            ctx.strokeStyle = 'rgba(80, 50, 25, 0.35)';
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(256, y);
+            const offset = ((y / plankH) % 2) * 128;
+            ctx.moveTo(offset, y);
+            ctx.lineTo(offset, y + plankH);
+            ctx.stroke();
+          }
+        } else if (type === 'tile') {
+          ctx.fillStyle = '#d4d8dd';
+          ctx.fillRect(0, 0, 256, 256);
+          const step = 64;
+          for (let y = 0; y < 256; y += step) {
+            for (let x = 0; x < 256; x += step) {
+              const v = 195 + Math.floor(Math.random() * 14);
+              ctx.fillStyle = `rgb(${v}, ${v + 2}, ${v + 5})`;
+              ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
+              ctx.strokeStyle = 'rgba(120, 125, 135, 0.45)';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(x + 1, y + 1, step - 2, step - 2);
+            }
+          }
+        } else if (type === 'brick') {
+          ctx.fillStyle = '#c8c3bb'; // раствор
+          ctx.fillRect(0, 0, 256, 256);
+          const bh = 32;
+          const bw = 64;
+          for (let row = 0; row < 256 / bh; row++) {
+            const offset = (row % 2) * (bw / 2);
+            for (let x = -bw; x < 256 + bw; x += bw) {
+              const r = 165 + Math.floor(Math.random() * 28);
+              const g = 82 + Math.floor(Math.random() * 20);
+              const b = 62 + Math.floor(Math.random() * 18);
+              ctx.fillStyle = `rgb(${r},${g},${b})`;
+              ctx.fillRect(x + offset + 2, row * bh + 2, bw - 4, bh - 4);
+            }
+          }
+        } else if (type === 'plaster') {
+          ctx.fillStyle = '#e5e2dc';
+          ctx.fillRect(0, 0, 256, 256);
+          for (let i = 0; i < 1800; i++) {
+            const x = Math.random() * 256;
+            const y = Math.random() * 256;
+            const size = 1 + Math.random() * 5;
+            const alpha = 0.04 + Math.random() * 0.06;
+            ctx.fillStyle = Math.random() > 0.5 ? `rgba(120,115,105,${alpha})` : `rgba(255,255,255,${alpha})`;
+            ctx.fillRect(x, y, size, size * 0.6);
+          }
+        }
+        return c;
+      }
+
+      const builtinTextures = [
+        { id: 'laminate', name: 'Светлый ламинат', canvas: generateTexture('laminate') },
+        { id: 'tile', name: 'Серая плитка', canvas: generateTexture('tile') },
+        { id: 'brick', name: 'Кирпичная кладка', canvas: generateTexture('brick') },
+        { id: 'plaster', name: 'Декор. штукатурка', canvas: generateTexture('plaster') }
+      ];
+
+      const interiorPalette = [
+        '#f4f1ea', '#e8e4dc', '#d6cfc4', '#b8b2a6', '#7d828a', '#3d4148',
+        '#d9e2ec', '#9fb3c8', '#486581', '#cbd5c0', '#8fa382', '#4a5d4e',
+        '#e8d5c4', '#c9a68b', '#9e6b55', '#ead2ac', '#d4a373', '#6b705c'
+      ];
+
+      // =========================================================================
+      // ВКЛАДКА 1: ПРИМЕРКА НА ФОТО
+      // =========================================================================
+      const visCanvas = document.getElementById('vis-canvas');
+      const visCtx = visCanvas.getContext('2d');
+      const visEmpty = document.getElementById('vis-empty-state');
+      const visHint = document.getElementById('vis-hint');
+
+      const visState = {
+        img: null,
+        zones: [
+          {
+            id: 1,
+            name: 'Стена 1',
+            points: [],
+            mode: 'color', // 'color' | 'texture'
+            color: '#e8e4dc',
+            textureId: 'laminate',
+            customTexture: null,
+            scale: 100,
+            rotate: 0,
+            opacity: 82,
+            blend: 'multiply',
+            realWidthMeters: null
+          }
+        ],
+        activeZoneId: 1,
+        nextZoneId: 2,
+        tool: 'draw', // 'draw' | 'calib'
+        showGuides: true,
+        compareOriginal: false,
+        draggingPointIdx: -1
+      };
+
+      function getActiveZone() {
+        return visState.zones.find(z => z.id === visState.activeZoneId) || visState.zones[0];
+      }
+
+      // Инициализация размеров холста по умолчанию
+      visCanvas.width = 960;
+      visCanvas.height = 600;
+
+      // Построение палитры
+      const paletteGrid = document.getElementById('palette-grid');
+      interiorPalette.forEach(hex => {
+        const btn = document.createElement('button');
+        btn.className = 'swatch-btn';
+        btn.style.backgroundColor = hex;
+        btn.title = hex;
+        btn.addEventListener('click', () => {
+          const z = getActiveZone();
+          z.mode = 'color';
+          z.color = hex;
+          syncVisControls();
+          renderVis();
+        });
+        paletteGrid.appendChild(btn);
+      });
+
+      // Построение сетки встроенных текстур
+      const texGrid = document.getElementById('builtin-textures');
+      builtinTextures.forEach(t => {
+        const btn = document.createElement('button');
+        btn.className = 'texture-btn';
+        btn.dataset.tid = t.id;
+        const thumb = document.createElement('div');
+        thumb.className = 'texture-thumb';
+        thumb.style.backgroundImage = `url(${t.canvas.toDataURL()})`;
+        const label = document.createElement('span');
+        label.textContent = t.name;
+        btn.appendChild(thumb);
+        btn.appendChild(label);
+        btn.addEventListener('click', () => {
+          const z = getActiveZone();
+          z.mode = 'texture';
+          z.textureId = t.id;
+          z.customTexture = null;
+          syncVisControls();
+          renderVis();
+        });
+        texGrid.appendChild(btn);
+      });
+
+      function renderZoneList() {
+        const list = document.getElementById('zone-list');
+        list.innerHTML = '';
+        document.getElementById('zone-count').textContent = visState.zones.length;
+        visState.zones.forEach(z => {
+          const item = document.createElement('div');
+          item.className = 'zone-item' + (z.id === visState.activeZoneId ? ' active' : '');
+          const swatch = document.createElement('div');
+          swatch.className = 'zone-swatch';
+          swatch.style.backgroundColor = z.mode === 'color' ? z.color : '#8b929e';
+          const name = document.createElement('div');
+          name.className = 'zone-name';
+          name.textContent = z.name;
+          const meta = document.createElement('div');
+          meta.className = 'zone-meta';
+          meta.textContent = `${z.points.length} т.`;
+          item.appendChild(swatch);
+          item.appendChild(name);
+          item.appendChild(meta);
+          item.addEventListener('click', () => {
+            visState.activeZoneId = z.id;
+            syncVisControls();
+            renderVis();
+          });
+          list.appendChild(item);
+        });
+      }
+
+      function syncVisControls() {
+        const z = getActiveZone();
+        if (!z) return;
+        renderZoneList();
+
+        document.getElementById('mat-type-color').classList.toggle('btn-active', z.mode === 'color');
+        document.getElementById('mat-type-texture').classList.toggle('btn-active', z.mode === 'texture');
+        document.getElementById('color-controls').style.display = z.mode === 'color' ? 'flex' : 'none';
+        document.getElementById('texture-controls').style.display = z.mode === 'texture' ? 'flex' : 'none';
+
+        document.getElementById('color-hex-label').textContent = z.color;
+        document.getElementById('custom-color-input').value = z.color;
+
+        document.querySelectorAll('.swatch-btn').forEach(b => {
+          b.classList.toggle('active', b.title.toLowerCase() === z.color.toLowerCase());
+        });
+
+        document.querySelectorAll('.texture-btn').forEach(b => {
+          b.classList.toggle('active', z.mode === 'texture' && !z.customTexture && b.dataset.tid === z.textureId);
+        });
+
+        document.getElementById('range-scale').value = z.scale;
+        document.getElementById('val-scale').textContent = `${z.scale}%`;
+        document.getElementById('range-rotate').value = z.rotate;
+        document.getElementById('val-rotate').textContent = `${z.rotate}°`;
+        document.getElementById('range-opacity').value = z.opacity;
+        document.getElementById('val-opacity').textContent = `${z.opacity}%`;
+        document.getElementById('select-blend').value = z.blend;
+
+        document.getElementById('zone-calib-info').textContent = z.realWidthMeters ? `${z.realWidthMeters} м` : 'не задана';
+      }
+
+      function renderVis() {
+        visCtx.clearRect(0, 0, visCanvas.width, visCanvas.height);
+
+        // Фон (фото комнаты)
+        if (visState.img) {
+          visCtx.drawImage(visState.img, 0, 0, visCanvas.width, visCanvas.height);
+        } else {
+          visCtx.fillStyle = '#181a20';
+          visCtx.fillRect(0, 0, visCanvas.width, visCanvas.height);
+        }
+
+        // Отрисовка зон (если не включен режим сравнения "До")
+        if (!visState.compareOriginal) {
+          visState.zones.forEach(z => {
+            if (z.points.length < 3) return;
+            visCtx.save();
+            visCtx.beginPath();
+            visCtx.moveTo(z.points[0].x, z.points[0].y);
+            for (let i = 1; i < z.points.length; i++) {
+              visCtx.lineTo(z.points[i].x, z.points[i].y);
+            }
+            visCtx.closePath();
+            visCtx.clip();
+
+            visCtx.globalAlpha = z.opacity / 100;
+            visCtx.globalCompositeOperation = z.blend;
+
+            if (z.mode === 'color') {
+              visCtx.fillStyle = z.color;
+              visCtx.fillRect(0, 0, visCanvas.width, visCanvas.height);
+            } else {
+              let texSource = z.customTexture;
+              if (!texSource) {
+                const found = builtinTextures.find(t => t.id === z.textureId);
+                texSource = found ? found.canvas : builtinTextures[0].canvas;
+              }
+              if (texSource) {
+                const pattern = visCtx.createPattern(texSource, 'repeat');
+                if (pattern) {
+                  const matrix = new DOMMatrix();
+                  let baseScale = z.scale / 100;
+                  if (z.realWidthMeters) {
+                    // Примерная подстройка масштаба под заданную ширину зоны
+                    baseScale *= (2.5 / Math.max(0.5, z.realWidthMeters));
+                  }
+                  const cx = z.points.reduce((s, p) => s + p.x, 0) / z.points.length;
+                  const cy = z.points.reduce((s, p) => s + p.y, 0) / z.points.length;
+                  matrix.translateSelf(cx, cy);
+                  matrix.rotateSelf(z.rotate);
+                  matrix.scaleSelf(baseScale, baseScale);
+                  matrix.translateSelf(-cx, -cy);
+                  pattern.setTransform(matrix);
+                  visCtx.fillStyle = pattern;
+                  visCtx.fillRect(0, 0, visCanvas.width, visCanvas.height);
+                }
+              }
+            }
+            visCtx.restore();
+          });
+        }
+
+        // Отрисовка контуров и точек
+        if (visState.showGuides && !visState.compareOriginal) {
+          visState.zones.forEach(z => {
+            if (z.points.length === 0) return;
+            const isActive = z.id === visState.activeZoneId;
+            visCtx.save();
+            visCtx.beginPath();
+            visCtx.moveTo(z.points[0].x, z.points[0].y);
+            for (let i = 1; i < z.points.length; i++) {
+              visCtx.lineTo(z.points[i].x, z.points[i].y);
+            }
+            if (z.points.length >= 3) visCtx.closePath();
+            visCtx.strokeStyle = isActive ? '#3b82f6' : 'rgba(255,255,255,0.45)';
+            visCtx.lineWidth = isActive ? 2.5 : 1.5;
+            visCtx.setLineDash(isActive ? [6, 4] : [4, 4]);
+            visCtx.stroke();
+            visCtx.setLineDash([]);
+
+            // Точки (маркеры)
+            z.points.forEach((p, idx) => {
+              visCtx.beginPath();
+              visCtx.arc(p.x, p.y, isActive ? 8 : 5, 0, Math.PI * 2);
+              visCtx.fillStyle = isActive ? '#3b82f6' : 'rgba(255,255,255,0.6)';
+              visCtx.fill();
+              visCtx.strokeStyle = '#ffffff';
+              visCtx.lineWidth = 2;
+              visCtx.stroke();
+            });
+            visCtx.restore();
+          });
+        }
+      }
+
+      // Загрузка фото комнаты
+      document.getElementById('vis-photo-input').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 1400;
+            const ratio = img.width > maxW ? maxW / img.width : 1;
+            visCanvas.width = Math.round(img.width * ratio);
+            visCanvas.height = Math.round(img.height * ratio);
+            visState.img = img;
+            visEmpty.classList.add('hidden');
+            visHint.innerHTML = '<strong>Готово!</strong> Кликайте по углам стены или пола (минимум 3 точки). Точки можно перетаскивать.';
+            renderVis();
+            showToast('Фото комнаты загружено');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // Интерактивность холста (мышь + тач)
+      function handleVisDown(evt) {
+        if (!visState.img && !evt.target) return;
+        const pt = getCanvasPoint(visCanvas, evt);
+        const z = getActiveZone();
+        if (!z) return;
+
+        // Проверка попадания в существующую точку для перетаскивания
+        const hitRadius = 18 * (visCanvas.width / visCanvas.getBoundingClientRect().width);
+        for (let i = 0; i < z.points.length; i++) {
+          if (dist(pt, z.points[i]) <= hitRadius) {
+            visState.draggingPointIdx = i;
+            evt.preventDefault();
+            return;
+          }
+        }
+
+        // Если клик не по точке — добавляем новую точку в режиме draw
+        if (visState.tool === 'draw') {
+          z.points.push(pt);
+          syncVisControls();
+          renderVis();
+          evt.preventDefault();
+        }
+      }
+
+      function handleVisMove(evt) {
+        if (visState.draggingPointIdx === -1) return;
+        const pt = getCanvasPoint(visCanvas, evt);
+        const z = getActiveZone();
+        if (z && z.points[visState.draggingPointIdx]) {
+          z.points[visState.draggingPointIdx].x = Math.max(0, Math.min(visCanvas.width, pt.x));
+          z.points[visState.draggingPointIdx].y = Math.max(0, Math.min(visCanvas.height, pt.y));
+          renderVis();
+        }
+        evt.preventDefault();
+      }
+
+      function handleVisUp() {
+        visState.draggingPointIdx = -1;
+      }
+
+      visCanvas.addEventListener('mousedown', handleVisDown);
+      window.addEventListener('mousemove', handleVisMove);
+      window.addEventListener('mouseup', handleVisUp);
+      visCanvas.addEventListener('touchstart', handleVisDown, { passive: false });
+      visCanvas.addEventListener('touchmove', handleVisMove, { passive: false });
+      visCanvas.addEventListener('touchend', handleVisUp);
+
+      // Кнопки управления визуализатором
+      document.getElementById('vis-mode-draw').addEventListener('click', () => {
+        visState.tool = 'draw';
+        document.getElementById('vis-mode-draw').classList.add('btn-active');
+        document.getElementById('vis-mode-calib').classList.remove('btn-active');
+        document.getElementById('zone-calib-panel').style.display = 'none';
+      });
+
+      document.getElementById('vis-mode-calib').addEventListener('click', () => {
+        visState.tool = 'calib';
+        document.getElementById('vis-mode-calib').classList.add('btn-active');
+        document.getElementById('vis-mode-draw').classList.remove('btn-active');
+        document.getElementById('zone-calib-panel').style.display = 'flex';
+      });
+
+      document.getElementById('zone-apply-calib').addEventListener('click', () => {
+        const val = parseFloat(document.getElementById('zone-real-width').value);
+        if (!isNaN(val) && val > 0) {
+          getActiveZone().realWidthMeters = val;
+          syncVisControls();
+          renderVis();
+          showToast(`Ширина зоны задана: ${val} м`);
+        }
+      });
+
+      document.getElementById('vis-undo-pt').addEventListener('click', () => {
+        const z = getActiveZone();
+        if (z && z.points.length > 0) {
+          z.points.pop();
+          syncVisControls();
+          renderVis();
+        }
+      });
+
+      document.getElementById('vis-clear-pts').addEventListener('click', () => {
+        const z = getActiveZone();
+        if (z) {
+          z.points = [];
+          syncVisControls();
+          renderVis();
+        }
+      });
+
+      document.getElementById('add-zone-btn').addEventListener('click', () => {
+        const id = visState.nextZoneId++;
+        visState.zones.push({
+          id,
+          name: `Зона ${id}`,
+          points: [],
+          mode: 'color',
+          color: '#d9e2ec',
+          textureId: 'tile',
+          customTexture: null,
+          scale: 100,
+          rotate: 0,
+          opacity: 82,
+          blend: 'multiply',
+          realWidthMeters: null
+        });
+        visState.activeZoneId = id;
+        syncVisControls();
+        renderVis();
+        showToast(`Добавлена Зона ${id}`);
+      });
+
+      document.getElementById('del-zone-btn').addEventListener('click', () => {
+        if (visState.zones.length <= 1) {
+          showToast('Нельзя удалить единственную зону');
+          return;
+        }
+        visState.zones = visState.zones.filter(z => z.id !== visState.activeZoneId);
+        visState.activeZoneId = visState.zones[0].id;
+        syncVisControls();
+        renderVis();
+      });
+
+      document.getElementById('mat-type-color').addEventListener('click', () => {
+        getActiveZone().mode = 'color';
+        syncVisControls();
+        renderVis();
+      });
+
+      document.getElementById('mat-type-texture').addEventListener('click', () => {
+        getActiveZone().mode = 'texture';
+        syncVisControls();
+        renderVis();
+      });
+
+      document.getElementById('custom-color-input').addEventListener('input', e => {
+        const z = getActiveZone();
+        z.mode = 'color';
+        z.color = e.target.value;
+        document.getElementById('color-hex-label').textContent = z.color;
+        syncVisControls();
+        renderVis();
+      });
+
+      document.getElementById('custom-texture-input').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const z = getActiveZone();
+            z.mode = 'texture';
+            z.customTexture = img;
+            syncVisControls();
+            renderVis();
+            showToast('Текстура загружена');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('range-scale').addEventListener('input', e => {
+        getActiveZone().scale = parseInt(e.target.value, 10);
+        document.getElementById('val-scale').textContent = `${e.target.value}%`;
+        renderVis();
+      });
+
+      document.getElementById('range-rotate').addEventListener('input', e => {
+        getActiveZone().rotate = parseInt(e.target.value, 10);
+        document.getElementById('val-rotate').textContent = `${e.target.value}°`;
+        renderVis();
+      });
+
+      document.getElementById('range-opacity').addEventListener('input', e => {
+        getActiveZone().opacity = parseInt(e.target.value, 10);
+        document.getElementById('val-opacity').textContent = `${e.target.value}%`;
+        renderVis();
+      });
+
+      document.getElementById('select-blend').addEventListener('change', e => {
+        getActiveZone().blend = e.target.value;
+        renderVis();
+      });
+
+      document.getElementById('vis-toggle-guides').addEventListener('click', e => {
+        visState.showGuides = !visState.showGuides;
+        e.target.textContent = visState.showGuides ? 'Контуры: Вкл' : 'Контуры: Выкл';
+        e.target.classList.toggle('btn-active', visState.showGuides);
+        renderVis();
+      });
+
+      const compareBtn = document.getElementById('vis-compare-btn');
+      compareBtn.addEventListener('click', () => {
+        visState.compareOriginal = !visState.compareOriginal;
+        compareBtn.classList.toggle('btn-active', visState.compareOriginal);
+        compareBtn.textContent = visState.compareOriginal ? 'Показываю: ДО' : 'До / После';
+        renderVis();
+      });
+
+      document.getElementById('vis-save-btn').addEventListener('click', () => {
+        const prevGuides = visState.showGuides;
+        visState.showGuides = false;
+        visState.compareOriginal = false;
+        renderVis();
+        const link = document.createElement('a');
+        link.download = 'kvartira-design.png';
+        link.href = visCanvas.toDataURL('image/png');
+        link.click();
+        visState.showGuides = prevGuides;
+        renderVis();
+        showToast('Изображение сохранено в PNG');
+      });
+
+      // =========================================================================
+      // ВКЛАДКА 2: ПЛАН И РАЗМЕРЫ
+      // =========================================================================
+      const planCanvas = document.getElementById('plan-canvas');
+      const planCtx = planCanvas.getContext('2d');
+      const planEmpty = document.getElementById('plan-empty-state');
+      const planHint = document.getElementById('plan-hint');
+
+      planCanvas.width = 960;
+      planCanvas.height = 600;
+
+      const planState = {
+        img: null,
+        tool: 'wall', // 'calib' | 'wall'
+        pxPerMeter: null,
+        tempStart: null,
+        calibLine: null,
+        walls: [], // { p1, p2 }
+        openings: [] // { id, type, w, h }
+      };
+
+      function updatePlanStats() {
+        const h = parseFloat(document.getElementById('plan-ceiling-height').value) || 2.5;
+        let perimeter = 0;
+        if (planState.pxPerMeter) {
+          planState.walls.forEach(w => {
+            perimeter += dist(w.p1, w.p2) / planState.pxPerMeter;
+          });
+        }
+        const grossArea = perimeter * h;
+        const openingsArea = planState.openings.reduce((s, o) => s + o.w * o.h, 0);
+        const netArea = Math.max(0, grossArea - openingsArea);
+
+        document.getElementById('stat-perimeter').textContent = perimeter.toFixed(2);
+        document.getElementById('stat-gross').textContent = grossArea.toFixed(2);
+        document.getElementById('stat-openings').textContent = openingsArea.toFixed(2);
+        document.getElementById('stat-walls-count').textContent = planState.walls.length;
+        document.getElementById('stat-net').textContent = netArea.toFixed(2);
+
+        const statusEl = document.getElementById('plan-scale-status');
+        statusEl.textContent = planState.pxPerMeter
+          ? `${planState.pxPerMeter.toFixed(1)} пикс / 1 м`
+          : 'Масштаб не задан';
+      }
+
+      function renderOpeningList() {
+        const list = document.getElementById('opening-list');
+        list.innerHTML = '';
+        planState.openings.forEach(o => {
+          const item = document.createElement('div');
+          item.className = 'opening-item';
+          item.innerHTML = `<span><strong>${o.type}</strong> — ${o.w.toFixed(2)}×${o.h.toFixed(2)} м (${(o.w * o.h).toFixed(2)} м²)</span>`;
+          const del = document.createElement('button');
+          del.className = 'opening-del';
+          del.innerHTML = '&times;';
+          del.addEventListener('click', () => {
+            planState.openings = planState.openings.filter(x => x.id !== o.id);
+            renderOpeningList();
+            updatePlanStats();
+          });
+          item.appendChild(del);
+          list.appendChild(item);
+        });
+      }
+
+      function renderPlan() {
+        planCtx.clearRect(0, 0, planCanvas.width, planCanvas.height);
+        if (planState.img) {
+          planCtx.drawImage(planState.img, 0, 0, planCanvas.width, planCanvas.height);
+        } else {
+          planCtx.fillStyle = '#181a20';
+          planCtx.fillRect(0, 0, planCanvas.width, planCanvas.height);
+        }
+
+        // Отрисовка стен
+        planState.walls.forEach(w => {
+          planCtx.save();
+          planCtx.beginPath();
+          planCtx.moveTo(w.p1.x, w.p1.y);
+          planCtx.lineTo(w.p2.x, w.p2.y);
+          planCtx.strokeStyle = '#3b82f6';
+          planCtx.lineWidth = 4;
+          planCtx.stroke();
+
+          // Подпись длины
+          const mx = (w.p1.x + w.p2.x) / 2;
+          const my = (w.p1.y + w.p2.y) / 2;
+          const label = planState.pxPerMeter
+            ? `${(dist(w.p1, w.p2) / planState.pxPerMeter).toFixed(2)} м`
+            : `${Math.round(dist(w.p1, w.p2))} px`;
+
+          planCtx.font = 'bold 13px sans-serif';
+          const tw = planCtx.measureText(label).width;
+          planCtx.fillStyle = 'rgba(18, 19, 22, 0.85)';
+          planCtx.fillRect(mx - tw / 2 - 5, my - 10, tw + 10, 20);
+          planCtx.fillStyle = '#f1f3f5';
+          planCtx.textAlign = 'center';
+          planCtx.textBaseline = 'middle';
+          planCtx.fillText(label, mx, my);
+          planCtx.restore();
+        });
+
+        // Линия калибровки
+        if (planState.calibLine) {
+          planCtx.save();
+          planCtx.beginPath();
+          planCtx.moveTo(planState.calibLine.p1.x, planState.calibLine.p1.y);
+          planCtx.lineTo(planState.calibLine.p2.x, planState.calibLine.p2.y);
+          planCtx.strokeStyle = '#f59e0b';
+          planCtx.lineWidth = 4;
+          planCtx.setLineDash([6, 4]);
+          planCtx.stroke();
+          planCtx.restore();
+        }
+
+        // Начальная точка
+        if (planState.tempStart) {
+          planCtx.save();
+          planCtx.beginPath();
+          planCtx.arc(planState.tempStart.x, planState.tempStart.y, 7, 0, Math.PI * 2);
+          planCtx.fillStyle = planState.tool === 'calib' ? '#f59e0b' : '#3b82f6';
+          planCtx.fill();
+          planCtx.strokeStyle = '#fff';
+          planCtx.lineWidth = 2;
+          planCtx.stroke();
+          planCtx.restore();
+        }
+      }
+
+      document.getElementById('plan-photo-input').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 1400;
+            const ratio = img.width > maxW ? maxW / img.width : 1;
+            planCanvas.width = Math.round(img.width * ratio);
+            planCanvas.height = Math.round(img.height * ratio);
+            planState.img = img;
+            planEmpty.classList.add('hidden');
+            planHint.innerHTML = '<strong>Шаг 2:</strong> Нажмите «Калибровка масштаба» и укажите 2 точки на стене с известной длиной.';
+            renderPlan();
+            showToast('План загружен');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      function setPlanTool(tool) {
+        planState.tool = tool;
+        planState.tempStart = null;
+        document.getElementById('plan-mode-calib').classList.toggle('btn-active', tool === 'calib');
+        document.getElementById('plan-mode-wall').classList.toggle('btn-active', tool === 'wall');
+        planHint.innerHTML = tool === 'calib'
+          ? '<strong>Калибровка:</strong> Кликните 2 точки на стене, реальную длину которой вы знаете.'
+          : '<strong>Рисование стен:</strong> Кликните начало и конец стены.';
+        renderPlan();
+      }
+
+      document.getElementById('plan-mode-calib').addEventListener('click', () => setPlanTool('calib'));
+      document.getElementById('plan-mode-wall').addEventListener('click', () => setPlanTool('wall'));
+
+      planCanvas.addEventListener('click', e => {
+        const pt = getCanvasPoint(planCanvas, e);
+        if (!planState.tempStart) {
+          planState.tempStart = pt;
+          renderPlan();
+        } else {
+          if (planState.tool === 'calib') {
+            planState.calibLine = { p1: planState.tempStart, p2: pt };
+            planState.tempStart = null;
+            document.getElementById('plan-calib-box').classList.add('active');
+            document.getElementById('plan-calib-length').focus();
+          } else {
+            planState.walls.push({ p1: planState.tempStart, p2: pt });
+            planState.tempStart = null;
+            updatePlanStats();
+          }
+          renderPlan();
+        }
+      });
+
+      document.getElementById('plan-calib-apply').addEventListener('click', () => {
+        const len = parseFloat(document.getElementById('plan-calib-length').value);
+        if (!planState.calibLine || isNaN(len) || len <= 0) {
+          showToast('Введите корректную длину в метрах');
+          return;
+        }
+        const pxLen = dist(planState.calibLine.p1, planState.calibLine.p2);
+        planState.pxPerMeter = pxLen / len;
+        planState.calibLine = null;
+        document.getElementById('plan-calib-box').classList.remove('active');
+        setPlanTool('wall');
+        updatePlanStats();
+        renderPlan();
+        showToast(`Масштаб установлен: ${planState.pxPerMeter.toFixed(1)} пикс/м`);
+      });
+
+      document.getElementById('plan-ceiling-height').addEventListener('input', updatePlanStats);
+
+      document.getElementById('add-opening-btn').addEventListener('click', () => {
+        const type = document.getElementById('opening-type').value;
+        const w = parseFloat(document.getElementById('opening-w').value);
+        const h = parseFloat(document.getElementById('opening-h').value);
+        if (isNaN(w) || isNaN(h) || w <= 0 || h <= 0) return;
+        planState.openings.push({ id: Date.now(), type, w, h });
+        renderOpeningList();
+        updatePlanStats();
+      });
+
+      document.getElementById('plan-clear-btn').addEventListener('click', () => {
+        planState.walls = [];
+        planState.tempStart = null;
+        planState.calibLine = null;
+        document.getElementById('plan-calib-box').classList.remove('active');
+        updatePlanStats();
+        renderPlan();
+        showToast('Разметка очищена');
+      });
+
+      // Инициализация
+      syncVisControls();
+      renderVis();
+      updatePlanStats();
+      renderPlan();
+    })();
+  </script>
+</body>
+</html>
